@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberShield AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #010812;
+            --cyan: #00fff0;
+            --blue: #0088ff;
+            --red: #ff0044;
+            --green: #00ff88;
+            --purple: #cc00ff;
+            --glass: rgba(1, 8, 18, 0.6);
+            --border: rgba(0, 255, 240, 0.2);
+            --font-title: 'Orbitron', sans-serif;
+            --font-body: 'Rajdhani', sans-serif;
+            --font-mono: 'Share Tech Mono', monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: none !important; /* Force hide default cursor */
+        }
+
+        body {
+            background-color: var(--bg);
+            color: #fff;
+            font-family: var(--font-body);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Hexagonal Grid Overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='49' viewBox='0 0 28 49'%3E%3Cg fill-rule='evenodd'%3E%3Cg id='hexagons' fill='%2300fff0' fill-opacity='0.03' fill-rule='nonzero'%3E%3Cpath d='M13.99 9.25l13 7.5v15l-13 7.5L1 31.75v-15l12.99-7.5zM3 17.9v12.7l10.99 6.34 11-6.35V17.9l-11-6.34L3 17.9zM0 15l12.98-7.5V0h-2v6.35L0 12.69v2.3zm0 18.5L12.98 41v8h-2v-6.85L0 35.81v-2.3zM15 0v7.5L27.99 15H28v-2.31h-.01L17 6.35V0h-2zm0 49v-8l12.99-7.5H28v2.31h-.01L17 42.15V49h-2z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Custom Cursor */
+        #custom-cursor {
+            position: fixed;
+            width: 30px; height: 30px;
+            border: 2px solid var(--cyan);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 10000;
+            transition: width 0.2s, height 0.2s, border-color 0.2s, box-shadow 0.2s;
+            box-shadow: 0 0 10px var(--cyan), inset 0 0 10px var(--cyan);
+        }
+        #cursor-dot {
+            position: fixed;
+            width: 4px; height: 4px;
+            background: var(--cyan);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 10000;
+            box-shadow: 0 0 8px var(--cyan);
+        }
+
+        .hover-active #custom-cursor {
+            width: 50px; height: 50px;
+            border-color: var(--red);
+            box-shadow: 0 0 15px var(--red), inset 0 0 15px var(--red);
+        }
+
+        /* Scan Overlay */
+        #scan-overlay {
+            position: fixed;
+            top: -100%; left: 0; width: 100%; height: 15vh;
+            background: linear-gradient(to bottom, transparent, rgba(0, 255, 240, 0.4), transparent);
+            z-index: 9999;
+            pointer-events: none;
+            opacity: 0;
+        }
+        .scan-active {
+            animation: scanDown 2s ease-in-out;
+            opacity: 1 !important;
+        }
+        @keyframes scanDown {
+            0% { top: -20%; }
+            100% { top: 120%; }
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 30px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Glassmorphism Panels */
+        .glass-panel {
+            background: rgba(1, 8, 18, 0.4);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 8px 32px 0 rgba(0, 255, 240, 0.05);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s, border-color 0.3s;
+        }
+        .glass-panel:hover {
+            border-color: rgba(0, 255, 240, 0.5);
+        }
+        .glass-panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%; width: 50%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+            animation: panelScan 5s linear infinite;
+        }
+        @keyframes panelScan {
+            0% { left: -100%; }
+            100% { left: 200%; }
+        }
+
+        /* Typography */
+        h1, h2, h3 { font-family: var(--font-title); letter-spacing: 2px; text-transform: uppercase; }
+        .glitch { position: relative; display: inline-block; color: var(--cyan); text-shadow: 0 0 10px var(--cyan); font-size: 2.8rem; }
+        .glitch::before, .glitch::after {
+            content: attr(data-text); position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg);
+        }
+        .glitch::before { left: 2px; text-shadow: -1px 0 var(--red); clip: rect(24px, 550px, 90px, 0); animation: glitch-anim-2 3s infinite linear alternate-reverse; }
+        .glitch::after { left: -2px; text-shadow: -1px 0 var(--blue); clip: rect(85px, 550px, 140px, 0); animation: glitch-anim 2.5s infinite linear alternate-reverse; }
+
+        @keyframes glitch-anim {
+            0% { clip: rect(10px, 9999px, 44px, 0); }
+            10% { clip: rect(32px, 9999px, 55px, 0); }
+            20% { clip: rect(98px, 9999px, 82px, 0); }
+            30% { clip: rect(44px, 9999px, 92px, 0); }
+            100% { clip: rect(44px, 9999px, 92px, 0); }
+        }
+        @keyframes glitch-anim-2 {
+            0% { clip: rect(65px, 9999px, 100px, 0); }
+            10% { clip: rect(79px, 9999px, 85px, 0); }
+            20% { clip: rect(67px, 9999px, 61px, 0); }
+            30% { clip: rect(98px, 9999px, 25px, 0); }
+            100% { clip: rect(98px, 9999px, 25px, 0); }
+        }
+
+        .subtitle { color: #888; font-family: var(--font-mono); font-size: 1.1rem; margin-top: 5px; letter-spacing: 1px; }
+
+        /* Header */
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+        .logo-container { display: flex; align-items: center; gap: 25px; }
+        .logo { width: 70px; height: 70px; position: relative; }
+        .logo-ring { position: absolute; border-radius: 50%; border: 2px solid transparent; }
+        .ring1 { top: 0; left: 0; width: 100%; height: 100%; border-top-color: var(--cyan); border-bottom-color: var(--cyan); animation: spin 4s linear infinite; }
+        .ring2 { top: 8px; left: 8px; width: 54px; height: 54px; border-left-color: var(--blue); border-right-color: var(--blue); animation: spin 3s linear infinite reverse; }
+        .shield { position: absolute; top: 20px; left: 23px; width: 24px; height: 30px; background: var(--cyan); clip-path: polygon(50% 0%, 100% 20%, 100% 70%, 50% 100%, 0% 70%, 0% 20%); box-shadow: 0 0 20px var(--cyan); }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        
+        .status-bar { display: flex; align-items: center; gap: 12px; font-family: var(--font-mono); color: var(--green); font-size: 1.2rem; border: 1px solid rgba(0, 255, 136, 0.5); padding: 8px 20px; border-radius: 30px; background: rgba(0, 255, 136, 0.05); box-shadow: 0 0 15px rgba(0, 255, 136, 0.1); }
+        .blink-dot { width: 12px; height: 12px; background: var(--green); border-radius: 50%; animation: blink 1.5s infinite; box-shadow: 0 0 10px var(--green); }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+        /* Stats Row */
+        .stats-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; margin-bottom: 40px; }
+        .stat-card { text-align: center; }
+        .stat-card::after { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: linear-gradient(90deg, transparent, var(--cyan), transparent); opacity: 0.5; }
+        .stat-title { font-size: 0.85rem; color: #aaa; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1.5px; }
+        .stat-value { font-family: var(--font-mono); font-size: 2.2rem; color: var(--cyan); text-shadow: 0 0 15px rgba(0, 255, 240, 0.6); }
+
+        /* Dashboard Layout */
+        .dashboard { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 25px; margin-bottom: 50px; }
+        .panel-title { font-size: 1.2rem; margin-bottom: 25px; color: var(--blue); display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(0, 136, 255, 0.2); padding-bottom: 12px; text-shadow: 0 0 10px rgba(0, 136, 255, 0.3); }
+
+        /* Left Column */
+        .upload-zone { border: 2px dashed rgba(0, 255, 240, 0.3); border-radius: 8px; padding: 40px 20px; text-align: center; margin-bottom: 25px; transition: 0.3s; background: rgba(0,0,0,0.2); }
+        .upload-zone:hover { border-color: var(--cyan); background: rgba(0, 255, 240, 0.05); }
+        .upload-icon { font-size: 3.5rem; margin-bottom: 15px; display: inline-block; animation: float 3s ease-in-out infinite; text-shadow: 0 0 20px var(--cyan); }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+        
+        .btn-scan { background: transparent; border: 1px solid var(--cyan); color: var(--cyan); font-family: var(--font-title); padding: 15px 20px; width: 100%; font-size: 1.2rem; letter-spacing: 2px; text-transform: uppercase; position: relative; overflow: hidden; transition: 0.3s; box-shadow: 0 0 15px rgba(0, 255, 240, 0.2); border-radius: 4px; }
+        .btn-scan::after { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: linear-gradient(rgba(255,255,255,0), rgba(255,255,255,0.2), rgba(255,255,255,0)); transform: rotate(45deg) translateY(-100%); transition: 0.5s; }
+        .btn-scan:hover { background: rgba(0, 255, 240, 0.1); box-shadow: 0 0 25px rgba(0, 255, 240, 0.5); border-color: #fff; color: #fff; }
+        .btn-scan:hover::after { transform: rotate(45deg) translateY(100%); }
+
+        .progress-ring-container { display: flex; justify-content: center; align-items: center; position: relative; margin-top: 25px; }
+        .progress-ring { transform: rotate(-90deg); }
+        .progress-ring circle { transition: stroke-dashoffset 0.1s linear; transform-origin: 50% 50%; }
+        .progress-text { position: absolute; font-family: var(--font-mono); font-size: 1.8rem; color: var(--cyan); text-shadow: 0 0 10px var(--cyan); }
+
+        .threat-feed { max-height: 380px; overflow-y: auto; padding-right: 10px; display: flex; flex-direction: column; gap: 12px; }
+        .threat-feed::-webkit-scrollbar { width: 4px; }
+        .threat-feed::-webkit-scrollbar-thumb { background: var(--cyan); border-radius: 4px; }
+        .threat-feed::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
+        
+        .threat-item { background: rgba(0,0,0,0.3); padding: 15px; border-radius: 6px; border-left: 4px solid var(--green); display: flex; justify-content: space-between; align-items: center; animation: slideIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .threat-item.critical { border-left-color: var(--red); background: linear-gradient(90deg, rgba(255, 0, 68, 0.1), transparent); }
+        .threat-item.warning { border-left-color: #ffaa00; background: linear-gradient(90deg, rgba(255, 170, 0, 0.1), transparent); }
+        .threat-info { display: flex; flex-direction: column; gap: 6px; }
+        .threat-name { font-weight: bold; font-family: var(--font-mono); font-size: 1.1rem; }
+        .threat-method { font-size: 0.85rem; color: #aaa; }
+        .threat-badge { padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; letter-spacing: 1px; font-family: var(--font-title); }
+        .badge-clean { background: rgba(0, 255, 136, 0.15); color: var(--green); border: 1px solid var(--green); }
+        .badge-critical { background: rgba(255, 0, 68, 0.15); color: var(--red); border: 1px solid var(--red); box-shadow: 0 0 10px rgba(255,0,68,0.3); }
+        .badge-warning { background: rgba(255, 170, 0, 0.15); color: #ffaa00; border: 1px solid #ffaa00; }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-30px); } to { opacity: 1; transform: translateX(0); } }
+
+        /* Center Column */
+        .radar-container { width: 100%; height: 320px; position: relative; display: flex; justify-content: center; align-items: center; margin-bottom: 20px; }
+        #radar-canvas { position: absolute; border-radius: 50%; box-shadow: 0 0 40px rgba(0, 255, 136, 0.15); background: radial-gradient(circle, rgba(0,255,136,0.05) 0%, transparent 70%); border: 1px solid rgba(0, 255, 136, 0.2); }
+
+        .ml-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .ml-card { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 18px; transition: 0.3s; display: flex; align-items: center; gap: 15px; position: relative; overflow: hidden; }
+        .ml-card:hover { border-color: var(--cyan); background: rgba(0, 255, 240, 0.05); transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,255,240,0.1); }
+        .ml-card.active { border-color: var(--green); box-shadow: 0 0 20px rgba(0, 255, 136, 0.2); background: rgba(0, 255, 136, 0.08); }
+        .ml-card.active::before { content:''; position:absolute; top:0; left:0; width:4px; height:100%; background:var(--green); box-shadow: 0 0 10px var(--green); }
+        .ml-icon { font-size: 1.8rem; filter: drop-shadow(0 0 5px rgba(255,255,255,0.5)); }
+        .ml-info { display: flex; flex-direction: column; gap: 4px; }
+        .ml-name { font-weight: bold; font-size: 0.95rem; letter-spacing: 0.5px; }
+        .ml-acc { font-family: var(--font-mono); color: var(--cyan); font-size: 1.1rem; }
+
+        /* Right Column */
+        .perf-bars { display: flex; flex-direction: column; gap: 20px; }
+        .perf-item { display: flex; flex-direction: column; gap: 8px; }
+        .perf-header { display: flex; justify-content: space-between; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 1px; color: #ccc; }
+        .perf-val { font-family: var(--font-mono); color: var(--cyan); font-weight: bold; font-size: 1.1rem; }
+        .bar-bg { width: 100%; height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px; overflow: hidden; border: 1px solid rgba(255,255,255,0.05); }
+        .bar-fill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--cyan)); width: 0; transition: width 2s cubic-bezier(0.1, 0.8, 0.2, 1); box-shadow: 0 0 10px var(--cyan); }
+
+        .cat-list { display: flex; flex-direction: column; gap: 15px; margin-top: 10px; }
+        .cat-item { display: flex; align-items: center; gap: 15px; background: rgba(0,0,0,0.2); padding: 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.03); }
+        .cat-color { width: 14px; height: 14px; border-radius: 50%; }
+        .cat-name { flex-grow: 1; font-size: 1.05rem; letter-spacing: 0.5px; }
+        .cat-pct { font-family: var(--font-mono); font-size: 1.2rem; }
+        
+        .c-red { background: var(--red); box-shadow: 0 0 12px var(--red); }
+        .c-orange { background: #ff7700; box-shadow: 0 0 12px #ff7700; }
+        .c-cyan { background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+        .c-purple { background: var(--purple); box-shadow: 0 0 12px var(--purple); }
+        .c-green { background: var(--green); box-shadow: 0 0 12px var(--green); }
+
+        /* How it works */
+        .how-it-works { margin-top: 30px; }
+        .how-it-works h2 { text-align: center; margin-bottom: 40px; color: var(--cyan); text-shadow: 0 0 15px rgba(0,255,240,0.4); font-size: 2rem; }
+        .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px; }
+        .step-card { background: rgba(1, 8, 18, 0.5); backdrop-filter: blur(5px); border: 1px solid var(--border); border-radius: 10px; padding: 30px; position: relative; overflow: hidden; transition: 0.4s; }
+        .step-card:hover { transform: translateY(-10px); border-color: var(--blue); box-shadow: 0 15px 30px rgba(0, 136, 255, 0.15); background: rgba(0, 136, 255, 0.05); }
+        .step-num { position: absolute; top: -15px; right: -5px; font-size: 7rem; font-family: var(--font-title); color: rgba(255,255,255,0.02); font-weight: 900; transition: 0.5s; line-height: 1; pointer-events: none; }
+        .step-card:hover .step-num { color: rgba(0, 136, 255, 0.08); transform: scale(1.1) rotate(-5deg); }
+        .step-title { font-size: 1.3rem; color: var(--cyan); margin-bottom: 15px; font-family: var(--font-title); position: relative; z-index: 1; text-shadow: 0 0 5px rgba(0,255,240,0.3); }
+        .step-desc { font-size: 1.05rem; color: #b0c4de; line-height: 1.6; position: relative; z-index: 1; }
+
+        /* Footer */
+        footer { margin-top: 60px; text-align: center; padding: 25px; border-top: 1px solid rgba(255,255,255,0.1); color: #666; font-family: var(--font-mono); font-size: 1rem; text-transform: uppercase; letter-spacing: 2px; }
+        footer span { color: var(--cyan); }
+
+        /* Responsive */
+        @media (max-width: 1400px) {
+            .dashboard { grid-template-columns: 1fr 1fr; }
+            .col-center { order: -1; grid-column: span 2; }
+            .radar-container { height: 400px; }
+            #radar-canvas { width: 350px; height: 350px; }
+        }
+        @media (max-width: 1000px) {
+            .stats-row { grid-template-columns: repeat(3, 1fr); }
+            .steps-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 768px) {
+            .dashboard { grid-template-columns: 1fr; }
+            .col-center { grid-column: span 1; }
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+            .steps-grid { grid-template-columns: 1fr; }
+            header { flex-direction: column; gap: 20px; text-align: center; }
+            .radar-container { height: 300px; }
+            #radar-canvas { width: 250px; height: 250px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="scan-overlay"></div>
+    <div id="custom-cursor"></div>
+    <div id="cursor-dot"></div>
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="container">
+        <!-- HEADER -->
+        <header>
+            <div class="logo-container">
+                <div class="logo">
+                    <div class="logo-ring ring1"></div>
+                    <div class="logo-ring ring2"></div>
+                    <div class="shield"></div>
+                </div>
+                <div>
+                    <h1 class="glitch" data-text="CYBERSHIELD AI">CYBERSHIELD AI</h1>
+                    <div class="subtitle">MALWARE DETECTION USING MACHINE LEARNING ALGORITHMS</div>
+                </div>
+            </div>
+            <div class="status-bar">
+                <div class="blink-dot"></div>
+                SYSTEM ACTIVE
+            </div>
+        </header>
+
+        <!-- STATS ROW -->
+        <div class="stats-row">
+            <div class="glass-panel stat-card">
+                <div class="stat-title">Threats Detected</div>
+                <div class="stat-value counter-val" id="count-threats" data-target="1247">0</div>
+            </div>
+            <div class="glass-panel stat-card">
+                <div class="stat-title">Files Scanned</div>
+                <div class="stat-value counter-val" id="count-files" data-target="58392">0</div>
+            </div>
+            <div class="glass-panel stat-card">
+                <div class="stat-title">Accuracy Rate</div>
+                <div class="stat-value" id="count-acc">0%</div>
+            </div>
+            <div class="glass-panel stat-card">
+                <div class="stat-title">Avg Scan Time</div>
+                <div class="stat-value">2.3<span style="font-size:1.2rem; color:#888;">ms</span></div>
+            </div>
+            <div class="glass-panel stat-card">
+                <div class="stat-title">ML Models Active</div>
+                <div class="stat-value counter-val" data-target="5">0</div>
+            </div>
+            <div class="glass-panel stat-card">
+                <div class="stat-title">Attacks Blocked</div>
+                <div class="stat-value counter-val" id="count-blocked" data-target="893">0</div>
+            </div>
+        </div>
+
+        <!-- 3 COLUMN DASHBOARD -->
+        <div class="dashboard">
+            <!-- Left Column -->
+            <div class="col-left">
+                <div class="glass-panel">
+                    <h3 class="panel-title">📁 File Analysis Panel</h3>
+                    <div class="upload-zone">
+                        <div class="upload-icon">📁</div>
+                        <p style="color:#aaa;">Drag & Drop binary or PE files here</p>
+                    </div>
+                    <button class="btn-scan" id="btn-scan">INITIATE DEEP SCAN</button>
+                    <div class="progress-ring-container">
+                        <svg class="progress-ring" width="120" height="120">
+                            <circle stroke="rgba(0,255,240,0.1)" stroke-width="8" fill="transparent" r="54" cx="60" cy="60"/>
+                            <circle class="progress-circle" stroke="#00fff0" stroke-width="8" fill="transparent" r="54" cx="60" cy="60"/>
+                        </svg>
+                        <div class="progress-text">0%</div>
+                    </div>
+                </div>
+
+                <div class="glass-panel" style="margin-top:25px;">
+                    <h3 class="panel-title">⚡ Live Threat Feed</h3>
+                    <div class="threat-feed" id="threat-feed">
+                        <div class="threat-item critical">
+                            <div class="threat-info">
+                                <span class="threat-name">Ransom.WannaCry.v2</span>
+                                <span class="threat-method">Random Forest Signature: 99.2%</span>
+                            </div>
+                            <span class="threat-badge badge-critical">BLOCKED</span>
+                        </div>
+                        <div class="threat-item warning">
+                            <div class="threat-info">
+                                <span class="threat-name">Suspicious_Script.ps1</span>
+                                <span class="threat-method">Heuristic Analysis: 74.5%</span>
+                            </div>
+                            <span class="threat-badge badge-warning">FLAGGED</span>
+                        </div>
+                        <div class="threat-item clean">
+                            <div class="threat-info">
+                                <span class="threat-name">svchost.exe</span>
+                                <span class="threat-method">Known Good Hash Match</span>
+                            </div>
+                            <span class="threat-badge badge-clean">SAFE</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center Column -->
+            <div class="col-center">
+                <div class="glass-panel">
+                    <h3 class="panel-title">📡 Network Threat Radar</h3>
+                    <div class="radar-container">
+                        <canvas id="radar-canvas"></canvas>
+                    </div>
+                </div>
+
+                <div class="glass-panel" style="margin-top:25px;">
+                    <h3 class="panel-title">🧠 ML Algorithm Suite</h3>
+                    <div class="ml-grid">
+                        <div class="ml-card active">
+                            <div class="ml-icon">🌲</div>
+                            <div class="ml-info">
+                                <span class="ml-name">Random Forest</span>
+                                <span class="ml-acc">98.7% ACC</span>
+                            </div>
+                        </div>
+                        <div class="ml-card">
+                            <div class="ml-icon">🧠</div>
+                            <div class="ml-info">
+                                <span class="ml-name">Deep Neural Net</span>
+                                <span class="ml-acc">97.9% ACC</span>
+                            </div>
+                        </div>
+                        <div class="ml-card">
+                            <div class="ml-icon">📈</div>
+                            <div class="ml-info">
+                                <span class="ml-name">SVM Engine</span>
+                                <span class="ml-acc">95.4% ACC</span>
+                            </div>
+                        </div>
+                        <div class="ml-card">
+                            <div class="ml-icon">⚡</div>
+                            <div class="ml-info">
+                                <span class="ml-name">Gradient Boost</span>
+                                <span class="ml-acc">96.8% ACC</span>
+                            </div>
+                        </div>
+                        <div class="ml-card">
+                            <div class="ml-icon">🔄</div>
+                            <div class="ml-info">
+                                <span class="ml-name">LSTM RNN</span>
+                                <span class="ml-acc">94.2% ACC</span>
+                            </div>
+                        </div>
+                        <div class="ml-card">
+                            <div class="ml-icon">👁️</div>
+                            <div class="ml-info">
+                                <span class="ml-name">CNN Binary</span>
+                                <span class="ml-acc">97.1% ACC</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="col-right">
+                <div class="glass-panel">
+                    <h3 class="panel-title">📊 Algorithm Performance</h3>
+                    <div class="perf-bars">
+                        <div class="perf-item">
+                            <div class="perf-header"><span>Random Forest</span><span class="perf-val">98.7%</span></div>
+                            <div class="bar-bg"><div class="bar-fill" data-width="98.7%"></div></div>
+                        </div>
+                        <div class="perf-item">
+                            <div class="perf-header"><span>Deep Learning</span><span class="perf-val">97.9%</span></div>
+                            <div class="bar-bg"><div class="bar-fill" data-width="97.9%"></div></div>
+                        </div>
+                        <div class="perf-item">
+                            <div class="perf-header"><span>Gradient Boosting</span><span class="perf-val">96.8%</span></div>
+                            <div class="bar-bg"><div class="bar-fill" data-width="96.8%"></div></div>
+                        </div>
+                        <div class="perf-item">
+                            <div class="perf-header"><span>SVM</span><span class="perf-val">95.4%</span></div>
+                            <div class="bar-bg"><div class="bar-fill" data-width="95.4%"></div></div>
+                        </div>
+                        <div class="perf-item">
+                            <div class="perf-header"><span>CNN</span><span class="perf-val">97.1%</span></div>
+                            <div class="bar-bg"><div class="bar-fill" data-width="97.1%"></div></div>
+                        </div>
+                        <div class="perf-item">
+                            <div class="perf-header"><span>LSTM</span><span class="perf-val">94.2%</span></div>
+                            <div class="bar-bg"><div class="bar-fill" data-width="94.2%"></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel" style="margin-top:25px;">
+                    <h3 class="panel-title">🦠 Malware Categories</h3>
+                    <div class="cat-list">
+                        <div class="cat-item">
+                            <div class="cat-color c-red"></div>
+                            <span class="cat-name">Ransomware</span>
+                            <span class="cat-pct" style="color:var(--red)">34%</span>
+                        </div>
+                        <div class="cat-item">
+                            <div class="cat-color c-orange"></div>
+                            <span class="cat-name">Trojan</span>
+                            <span class="cat-pct" style="color:#ff7700">28%</span>
+                        </div>
+                        <div class="cat-item">
+                            <div class="cat-color c-cyan"></div>
+                            <span class="cat-name">Spyware</span>
+                            <span class="cat-pct" style="color:var(--cyan)">18%</span>
+                        </div>
+                        <div class="cat-item">
+                            <div class="cat-color c-purple"></div>
+                            <span class="cat-name">Botnet</span>
+                            <span class="cat-pct" style="color:var(--purple)">12%</span>
+                        </div>
+                        <div class="cat-item">
+                            <div class="cat-color c-green"></div>
+                            <span class="cat-name">Virus</span>
+                            <span class="cat-pct" style="color:var(--green)">8%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- HOW IT WORKS -->
+        <div class="how-it-works">
+            <h2>PIPELINE ARCHITECTURE</h2>
+            <div class="steps-grid">
+                <div class="step-card">
+                    <div class="step-num">01</div>
+                    <div class="step-title">Data Collection</div>
+                    <div class="step-desc">Gathering massive sets of malware and benign samples from EMBER and VirusTotal datasets to form a robust foundation.</div>
+                </div>
+                <div class="step-card">
+                    <div class="step-num">02</div>
+                    <div class="step-title">Feature Extraction</div>
+                    <div class="step-desc">Extracting static features (PE headers, strings, entropy) and dynamic behavior (API calls, network activity).</div>
+                </div>
+                <div class="step-card">
+                    <div class="step-num">03</div>
+                    <div class="step-title">Preprocessing</div>
+                    <div class="step-desc">Normalizing data, applying SMOTE for class imbalance handling, and creating train/test splits.</div>
+                </div>
+                <div class="step-card">
+                    <div class="step-num">04</div>
+                    <div class="step-title">Model Training</div>
+                    <div class="step-desc">Training Random Forest, SVM, CNN, and LSTM models with k-fold cross-validation for maximum robustness.</div>
+                </div>
+                <div class="step-card">
+                    <div class="step-num">05</div>
+                    <div class="step-title">Evaluation</div>
+                    <div class="step-desc">Rigorous testing measuring accuracy, precision, recall, F1-score, and plotting ROC-AUC curves.</div>
+                </div>
+                <div class="step-card">
+                    <div class="step-num">06</div>
+                    <div class="step-title">Deployment</div>
+                    <div class="step-desc">Integrating the optimized models into the real-time CyberShield detection engine dashboard for live monitoring.</div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <span>CyberShield AI</span> | Malware Detection Using Machine Learning | Cybersecurity Project
+        </footer>
+    </div>
+
+    <!-- MAIN JAVASCRIPT LOGIC -->
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        
+        // ---- 1. CURSOR & TRAIL ----
+        const cursor = document.getElementById('custom-cursor');
+        const cursorDot = document.getElementById('cursor-dot');
+        let mouseX = window.innerWidth / 2;
+        let mouseY = window.innerHeight / 2;
+        let targetX = mouseX;
+        let targetY = mouseY;
+        
+        const bgCanvas = document.getElementById('bg-canvas');
+        const ctx = bgCanvas.getContext('2d', { alpha: false });
+        
+        function resizeCanvas() {
+            bgCanvas.width = window.innerWidth;
+            bgCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        document.addEventListener('mousemove', (e) => {
+            targetX = e.clientX;
+            targetY = e.clientY;
+            
+            // Instant dot follow
+            cursorDot.style.left = targetX + 'px';
+            cursorDot.style.top = targetY + 'px';
+            
+            // Add colorful trail particle
+            trails.push(new TrailParticle(targetX, targetY));
+            
+            // Audio mapping
+            handleMouseAudio(targetY);
+        });
+
+        // Smooth ring follow
+        function renderCursor() {
+            mouseX += (targetX - mouseX) * 0.25;
+            mouseY += (targetY - mouseY) * 0.25;
+            cursor.style.left = mouseX + 'px';
+            cursor.style.top = mouseY + 'px';
+            requestAnimationFrame(renderCursor);
+        }
+        renderCursor();
+
+        // Interactive states
+        const interactables = document.querySelectorAll('.glass-panel, .btn-scan, .ml-card, .step-card, header');
+        interactables.forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                document.body.classList.add('hover-active');
+                playHoverSound();
+            });
+            el.addEventListener('mouseleave', () => {
+                document.body.classList.remove('hover-active');
+            });
+        });
+
+        document.addEventListener('mousedown', () => { 
+            playClickSound(); 
+            cursor.style.transform = 'translate(-50%, -50%) scale(0.7)'; 
+        });
+        document.addEventListener('mouseup', () => { 
+            cursor.style.transform = 'translate(-50%, -50%) scale(1)'; 
+        });
+
+
+        // ---- 2. WEB AUDIO API SYSTEM (THEREMIN) ----
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+        let osc;
+        let gainNode;
+        let isMoving = false;
+        let moveTimeout;
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new AudioContext();
+                osc = audioCtx.createOscillator();
+                gainNode = audioCtx.createGain();
+                
+                osc.type = 'sine';
+                osc.frequency.value = 400;
+                gainNode.gain.value = 0; // Starts silent
+                
+                osc.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                osc.start();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // Initialize audio securely upon first interaction
+        document.body.addEventListener('mousemove', ensureAudioContext, { once: true });
+        document.body.addEventListener('click', ensureAudioContext, { once: true });
+
+        function handleMouseAudio(y) {
+            if (!audioCtx) return;
+            
+            clearTimeout(moveTimeout);
+            
+            if (!isMoving) {
+                isMoving = true;
+                gainNode.gain.setTargetAtTime(0.06, audioCtx.currentTime, 0.05); // Smooth fade in
+            }
+            
+            // Map Y position (0 to window height) to Pitch (1200Hz to 300Hz)
+            const freq = 1200 - (y / window.innerHeight) * 900;
+            osc.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.05);
+            
+            // Smooth fade out after 80ms of no movement
+            moveTimeout = setTimeout(() => {
+                isMoving = false;
+                gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08); 
+            }, 80);
+        }
+
+        function playClickSound() {
+            if (!audioCtx) return;
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'square'; // Sharp ping
+            o.frequency.setValueAtTime(900, audioCtx.currentTime);
+            o.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.15);
+            g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start();
+            o.stop(audioCtx.currentTime + 0.15);
+        }
+
+        function playHoverSound() {
+            if (!audioCtx) return;
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(500, audioCtx.currentTime);
+            g.gain.setValueAtTime(0.03, audioCtx.currentTime);
+            g.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.08);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start();
+            o.stop(audioCtx.currentTime + 0.08);
+        }
+
+        function playScanSound() {
+            if (!audioCtx) return;
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(200, audioCtx.currentTime);
+            o.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + 2.5); // Sweeping up
+            g.gain.setValueAtTime(0.04, audioCtx.currentTime);
+            g.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 2.5);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start();
+            o.stop(audioCtx.currentTime + 2.5);
+        }
+
+
+        // ---- 3. PARTICLE SYSTEM (ANTI-GRAVITY) ----
+        const particles = [];
+        const numParticles = 160;
+        const colors = ['#00fff0', '#0088ff', '#cc00ff', '#00ff88', '#ffffff'];
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * bgCanvas.width;
+                this.y = Math.random() * bgCanvas.height;
+                this.vy = -(Math.random() * 0.6 + 0.3); // Upward velocity (anti-gravity)
+                this.radius = Math.random() * 1.8 + 0.5;
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.angle = Math.random() * Math.PI * 2;
+                this.angleSpeed = Math.random() * 0.02 + 0.01;
+                this.swayAmp = Math.random() * 0.6 + 0.1;
+                this.glow = Math.random() * 0.05;
+                this.glowDir = Math.random() > 0.5 ? 0.002 : -0.002;
+            }
+
+            update() {
+                // Drift upward
+                this.y += this.vy;
+                
+                // Gentle sideways sway
+                this.angle += this.angleSpeed;
+                this.x += Math.sin(this.angle) * this.swayAmp;
+                
+                // Twinkle effect
+                this.glow += this.glowDir;
+                if (this.glow > 1 || this.glow < 0.2) this.glowDir *= -1;
+
+                // Screen wrap top to bottom
+                if (this.y < -10) {
+                    this.y = bgCanvas.height + 10;
+                    this.x = Math.random() * bgCanvas.width;
+                }
+
+                // Mouse Repulsion Blast
+                const dx = targetX - this.x;
+                const dy = targetY - this.y;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                
+                if (dist < 140) {
+                    const force = (140 - dist) / 140;
+                    this.x -= (dx / dist) * force * 15;
+                    this.y -= (dy / dist) * force * 15;
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.glow;
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+                ctx.globalAlpha = 1; // Reset
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        // Initialize Particles
+        for (let i = 0; i < numParticles; i++) {
+            particles.push(new Particle());
+        }
+
+        // Trail Particle Logic
+        const trails = [];
+        class TrailParticle {
+            constructor(x, y) {
+                this.x = x + (Math.random() - 0.5) * 10;
+                this.y = y + (Math.random() - 0.5) * 10;
+                this.alpha = 1;
+                this.radius = Math.random() * 2.5 + 1;
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.vx = (Math.random() - 0.5) * 3;
+                this.vy = (Math.random() - 0.5) * 3;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.alpha -= 0.03;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function animateParticles() {
+            // Dark background clearing
+            ctx.fillStyle = '#010812';
+            ctx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+            
+            // Draw trails
+            for (let i = trails.length - 1; i >= 0; i--) {
+                trails[i].update();
+                trails[i].draw();
+                if (trails[i].alpha <= 0) trails.splice(i, 1);
+            }
+
+            // Draw and connect NN lines
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+
+                // Connect nearby particles (Neural Network effect)
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+
+                    if (dist < 110) {
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        const opacity = 1 - (dist / 110);
+                        // Mix colors for line
+                        ctx.strokeStyle = `rgba(0, 255, 240, ${opacity * 0.4})`;
+                        ctx.lineWidth = 0.6;
+                        ctx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+
+        // ---- 4. UI ANIMATIONS & LOGIC ----
+        
+        // Counter Animation
+        const counters = document.querySelectorAll('.counter-val');
+        const speed = 150; 
+
+        counters.forEach(counter => {
+            const updateCount = () => {
+                const target = +counter.getAttribute('data-target');
+                const count = +counter.innerText.replace(/,/g, '');
+                const inc = target / speed;
+
+                if (count < target) {
+                    const newVal = Math.ceil(count + inc);
+                    counter.innerText = newVal > target ? target.toLocaleString() : newVal.toLocaleString();
+                    setTimeout(updateCount, 30);
+                } else {
+                    counter.innerText = target.toLocaleString();
+                    
+                    // Simulate live data incrementing periodically
+                    if (counter.id === 'count-threats' || counter.id === 'count-files' || counter.id === 'count-blocked') {
+                        setInterval(() => {
+                            if (Math.random() > 0.6) {
+                                const current = +counter.innerText.replace(/,/g, '');
+                                counter.innerText = (current + Math.floor(Math.random() * 3 + 1)).toLocaleString();
+                            }
+                        }, 2500);
+                    }
+                }
+            };
+            setTimeout(updateCount, 500); // Delay start slightly
+        });
+
+        // Special Accuracy Counter
+        let accVal = 0;
+        const accTarget = 98.7;
+        const accInterval = setInterval(() => {
+            accVal += 1.8;
+            if (accVal >= accTarget) {
+                accVal = accTarget;
+                clearInterval(accInterval);
+            }
+            document.getElementById('count-acc').innerText = accVal.toFixed(1) + '%';
+        }, 30);
+
+        // Progress Bars Animation
+        setTimeout(() => {
+            const bars = document.querySelectorAll('.bar-fill');
+            bars.forEach(bar => {
+                bar.style.width = bar.getAttribute('data-width');
+            });
+        }, 800);
+
+
+        // ---- 5. NETWORK RADAR CANVAS ----
+        const radarCanvas = document.getElementById('radar-canvas');
+        const rSize = 280; // Render size
+        radarCanvas.width = rSize;
+        radarCanvas.height = rSize;
+        const rctx = radarCanvas.getContext('2d');
+        const cx = rSize / 2;
+        const cy = rSize / 2;
+        let radarAngle = 0;
+        const blips = [];
+
+        // Random Blip Generator
+        setInterval(() => {
+            if (Math.random() > 0.3) {
+                const dist = Math.random() * (rSize/2 - 15);
+                const angle = Math.random() * Math.PI * 2;
+                blips.push({
+                    x: cx + Math.cos(angle) * dist,
+                    y: cy + Math.sin(angle) * dist,
+                    life: 1,
+                    isThreat: Math.random() > 0.75
+                });
+            }
+        }, 800);
+
+        function drawRadar() {
+            rctx.clearRect(0, 0, rSize, rSize);
+            
+            // Draw Concentric Rings
+            rctx.strokeStyle = 'rgba(0, 255, 136, 0.2)';
+            rctx.lineWidth = 1;
+            for (let i = 1; i <= 4; i++) {
+                rctx.beginPath();
+                rctx.arc(cx, cy, (rSize/2) * (i/4), 0, Math.PI * 2);
+                rctx.stroke();
+            }
+            // Crosshairs
+            rctx.beginPath(); rctx.moveTo(0, cy); rctx.lineTo(rSize, cy); rctx.stroke();
+            rctx.beginPath(); rctx.moveTo(cx, 0); rctx.lineTo(cx, rSize); rctx.stroke();
+
+            // Sweep Line
+            radarAngle += 0.04;
+            rctx.save();
+            rctx.translate(cx, cy);
+            rctx.rotate(radarAngle);
+            rctx.beginPath();
+            rctx.moveTo(0, 0);
+            rctx.arc(0, 0, rSize/2, 0, Math.PI/4); // Cone width
+            rctx.lineTo(0, 0);
+            const grad = rctx.createLinearGradient(0, 0, rSize/2, 0);
+            grad.addColorStop(0, 'rgba(0, 255, 136, 0.6)');
+            grad.addColorStop(1, 'rgba(0, 255, 136, 0)');
+            rctx.fillStyle = grad;
+            rctx.fill();
+            // Solid leading edge
+            rctx.beginPath();
+            rctx.moveTo(0,0);
+            rctx.lineTo(rSize/2, 0);
+            rctx.strokeStyle = 'rgba(0, 255, 136, 0.9)';
+            rctx.lineWidth = 2;
+            rctx.stroke();
+            rctx.restore();
+
+            // Render Blips
+            for (let i = blips.length - 1; i >= 0; i--) {
+                const b = blips[i];
+                b.life -= 0.006; // Fade out slowly
+                if (b.life <= 0) {
+                    blips.splice(i, 1);
+                    continue;
+                }
+                
+                rctx.beginPath();
+                rctx.arc(b.x, b.y, 3, 0, Math.PI * 2);
+                rctx.fillStyle = b.isThreat ? `rgba(255, 0, 68, ${b.life})` : `rgba(0, 255, 136, ${b.life})`;
+                rctx.fill();
+                rctx.shadowBlur = 10;
+                rctx.shadowColor = rctx.fillStyle;
+                rctx.fill();
+                rctx.shadowBlur = 0;
+            }
+
+            requestAnimationFrame(drawRadar);
+        }
+        drawRadar();
+
+
+        // ---- 6. SCAN INTERACTION ----
+        const scanBtn = document.getElementById('btn-scan');
+        const progressRing = document.querySelector('.progress-circle');
+        const progressText = document.querySelector('.progress-text');
+        const overlay = document.getElementById('scan-overlay');
+        const threatFeed = document.getElementById('threat-feed');
+
+        const circumference = 2 * Math.PI * 54;
+        progressRing.style.strokeDasharray = `${circumference} ${circumference}`;
+        progressRing.style.strokeDashoffset = circumference;
+
+        function setProgress(percent) {
+            const offset = circumference - (percent / 100) * circumference;
+            progressRing.style.strokeDashoffset = offset;
+            progressText.innerText = Math.floor(percent) + '%';
+        }
+
+        scanBtn.addEventListener('click', () => {
+            playScanSound();
+            overlay.classList.add('scan-active');
+            scanBtn.disabled = true;
+            scanBtn.innerText = 'SCANNING...';
+            scanBtn.style.color = '#fff';
+            
+            let p = 0;
+            const scanInt = setInterval(() => {
+                p += Math.random() * 4 + 1; // Random increment jumps
+                if (p >= 100) {
+                    p = 100;
+                    clearInterval(scanInt);
+                    completeScan();
+                }
+                setProgress(p);
+            }, 80);
+        });
+
+        const threatDB = [
+            { name: 'Trojan.Win32.Generic', method: 'Deep Neural Net Match: 99.8%', threat: true },
+            { name: 'Worm.Conficker.B', method: 'Signature Analysis', threat: true },
+            { name: 'chrome.exe', method: 'Known Good Hash', threat: false },
+            { name: 'system32/drivers/etc', method: 'Integrity Check Passed', threat: false },
+            { name: 'Ransom.LockBit.3', method: 'LSTM Behavior Analysis: 96.4%', threat: true },
+            { name: 'Adware.OpenCandy', method: 'Random Forest Flag: 88.2%', threat: true }
+        ];
+
+        function completeScan() {
+            setTimeout(() => {
+                overlay.classList.remove('scan-active');
+                scanBtn.disabled = false;
+                scanBtn.innerText = 'INITIATE DEEP SCAN';
+                scanBtn.style.color = 'var(--cyan)';
+                setProgress(0);
+                progressText.innerText = '0%';
+                
+                // Add new item to Live Threat Feed
+                const t = threatDB[Math.floor(Math.random() * threatDB.length)];
+                const el = document.createElement('div');
+                el.className = `threat-item ${t.threat ? 'critical' : 'clean'}`;
+                el.innerHTML = `
+                    <div class="threat-info">
+                        <span class="threat-name">${t.name}</span>
+                        <span class="threat-method">${t.method}</span>
+                    </div>
+                    <span class="threat-badge ${t.threat ? 'badge-critical' : 'badge-clean'}">${t.threat ? 'QUARANTINED' : 'SAFE'}</span>
+                `;
+                threatFeed.prepend(el); // Add to top
+                
+                // Bump Counters slightly to reflect scan
+                const filesEl = document.getElementById('count-files');
+                filesEl.innerText = (+filesEl.innerText.replace(/,/g,'') + 1).toLocaleString();
+                if (t.threat) {
+                    const threatsEl = document.getElementById('count-threats');
+                    threatsEl.innerText = (+threatsEl.innerText.replace(/,/g,'') + 1).toLocaleString();
+                    const blockedEl = document.getElementById('count-blocked');
+                    blockedEl.innerText = (+blockedEl.innerText.replace(/,/g,'') + 1).toLocaleString();
+                }
+                
+            }, 600);
+        }
+
+        // ML Cards Activation Toggle
+        const mlCards = document.querySelectorAll('.ml-card');
+        mlCards.forEach(card => {
+            card.addEventListener('click', () => {
+                mlCards.forEach(c => c.classList.remove('active'));
+                card.classList.add('active');
+                playClickSound();
+            });
+        });
+
+    });
+    </script>
+</body>
+</html>

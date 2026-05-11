@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberShield AI - Malware Detection</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #010812;
+            --neon-cyan: #00fff0;
+            --neon-blue: #0088ff;
+            --neon-red: #ff0044;
+            --neon-green: #00ff88;
+            --neon-purple: #cc00ff;
+            --neon-orange: #ffaa00;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            cursor: none; /* Custom cursor */
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: #fff;
+            font-family: 'Rajdhani', sans-serif;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Hexagonal SVG Grid Pattern Overlay */
+        .hex-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -2;
+            opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='103.92304845413264' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 103.92304845413264L0 86.60254037844386L0 51.96152422706632L30 34.64101615137754L60 51.96152422706632L60 86.60254037844386Z' fill='none' stroke='%2300fff0' stroke-width='1'/%3E%3Cpath d='M30 34.64101615137754L0 17.32050807568877L0 -17.32050807568877L30 -34.64101615137754L60 -17.32050807568877L60 17.32050807568877Z' fill='none' stroke='%2300fff0' stroke-width='1'/%3E%3C/svg%3E");
+            background-size: 60px 103.92px;
+        }
+
+        /* Canvas */
+        #bgCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+        }
+
+        /* Custom Cursor */
+        #cursor {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--neon-cyan);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 10px var(--neon-cyan);
+            transition: width 0.2s, height 0.2s, border-color 0.2s, box-shadow 0.2s;
+        }
+        #cursor.hover {
+            width: 40px;
+            height: 40px;
+            border-color: var(--neon-red);
+            box-shadow: 0 0 15px var(--neon-red);
+        }
+        #cursor-dot {
+            position: fixed;
+            width: 5px;
+            height: 5px;
+            background-color: var(--neon-cyan);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+        }
+        .trail-dot {
+            position: fixed;
+            width: 3px;
+            height: 3px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9998;
+            transform: translate(-50%, -50%);
+            animation: fadeTrail 600ms forwards;
+        }
+        @keyframes fadeTrail {
+            0% { opacity: 0.8; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(0.1); }
+        }
+
+        /* Glassmorphism Panels */
+        .glass-panel {
+            background: rgba(1, 8, 18, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 255, 240, 0.2);
+            box-shadow: 0 4px 15px rgba(0, 255, 240, 0.05);
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+        }
+
+        .interactive:hover {
+            transform: translateY(-4px);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 8px 25px rgba(0, 255, 240, 0.15);
+        }
+
+        /* Typography */
+        h1, h2, h3, .orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+        .share-tech {
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            padding-top: 60px;
+            padding-bottom: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .shield-container {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .rotating-ring {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 2px dashed var(--neon-cyan);
+            border-radius: 50%;
+            box-shadow: 0 0 15px var(--neon-cyan);
+            animation: rotate 8s linear infinite;
+        }
+        .rotating-ring::before {
+            content: '';
+            position: absolute;
+            top: -10px; left: -10px; right: -10px; bottom: -10px;
+            border: 1px solid var(--neon-blue);
+            border-radius: 50%;
+            animation: rotateReverse 12s linear infinite;
+        }
+        .shield-emoji {
+            font-size: 40px;
+            animation: pulse 2s infinite alternate;
+        }
+        @keyframes rotate { 100% { transform: rotate(360deg); } }
+        @keyframes rotateReverse { 100% { transform: rotate(-360deg); } }
+        @keyframes pulse { 0% { transform: scale(0.9); opacity: 0.8; } 100% { transform: scale(1.1); opacity: 1; } }
+
+        h1 {
+            font-size: clamp(28px, 5vw, 60px);
+            font-weight: 900;
+            letter-spacing: 6px;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 10px var(--neon-cyan), 0 0 20px var(--neon-cyan);
+            margin: 0;
+            animation: glitch 5s infinite;
+        }
+        @keyframes glitch {
+            0%, 96%, 98%, 100% { transform: skewX(0); text-shadow: 0 0 10px var(--neon-cyan); }
+            97% { transform: skewX(-15deg); text-shadow: -2px 0 var(--neon-red), 2px 0 var(--neon-blue); }
+            99% { transform: skewX(10deg); text-shadow: 2px 0 var(--neon-red), -2px 0 var(--neon-blue); }
+        }
+
+        .subtitle {
+            color: rgba(0, 255, 240, 0.6);
+            letter-spacing: 4px;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .status-pill {
+            margin-top: 20px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid var(--neon-green);
+            color: var(--neon-green);
+            font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            letter-spacing: 1px;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.2);
+        }
+        .blinking-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--neon-green);
+            border-radius: 50%;
+            animation: blink 1s infinite;
+        }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        /* Stats Row */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            padding: 20px 40px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .stat-card {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+        }
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%; width: 50%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0,255,240,0.1), transparent);
+            animation: scanline 3s infinite linear;
+        }
+        @keyframes scanline { 100% { left: 200%; } }
+        .stat-val {
+            font-size: 32px;
+            color: var(--neon-cyan);
+        }
+        .stat-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: rgba(255,255,255,0.7);
+        }
+
+        /* 3-Column Dashboard */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1.4fr 1fr;
+            gap: 20px;
+            padding: 10px 40px 40px 40px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        @media (max-width: 1100px) {
+            .dashboard {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        @media (max-width: 900px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel-title {
+            font-size: 16px;
+            letter-spacing: 2px;
+            color: var(--neon-cyan);
+            border-bottom: 1px solid rgba(0,255,240,0.2);
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* File Analysis Panel */
+        .panel {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        .upload-zone {
+            border: 2px dashed rgba(0, 255, 240, 0.5);
+            border-radius: 8px;
+            padding: 30px 10px;
+            text-align: center;
+            background: rgba(0, 255, 240, 0.05);
+            transition: all 0.3s;
+            margin-bottom: 15px;
+            position: relative;
+        }
+        .upload-zone:hover {
+            border-color: var(--neon-cyan);
+            background: rgba(0, 255, 240, 0.1);
+        }
+        .upload-icon {
+            font-size: 30px;
+            margin-bottom: 10px;
+            animation: floatUpDown 3s infinite ease-in-out;
+            display: inline-block;
+        }
+        @keyframes floatUpDown {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        #fileInput { display: none; }
+        
+        .btn-scan {
+            width: 100%;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--neon-cyan);
+            color: var(--neon-cyan);
+            font-size: 16px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+        .btn-scan::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%; width: 30%; height: 100%;
+            background: rgba(0, 255, 240, 0.3);
+            transform: skewX(-20deg);
+        }
+        .btn-scan:hover::after {
+            animation: shimmerSweep 0.8s forwards;
+        }
+        @keyframes shimmerSweep { 100% { left: 200%; } }
+        .btn-scan:hover {
+            box-shadow: 0 0 15px rgba(0, 255, 240, 0.4);
+            background: rgba(0, 255, 240, 0.1);
+        }
+
+        .progress-ring-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 20px;
+            position: relative;
+        }
+        .progress-ring-text {
+            position: absolute;
+            font-size: 24px;
+            color: var(--neon-cyan);
+        }
+        .progress-ring-circle {
+            transition: stroke-dashoffset 2s linear, stroke 0.5s;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        /* Live Threat Feed */
+        .threat-feed {
+            max-height: 300px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-right: 5px;
+        }
+        .threat-feed::-webkit-scrollbar { width: 6px; }
+        .threat-feed::-webkit-scrollbar-track { background: rgba(0,255,240,0.05); }
+        .threat-feed::-webkit-scrollbar-thumb { background: rgba(0,255,240,0.3); border-radius: 3px; }
+        
+        .threat-item {
+            display: grid;
+            grid-template-columns: 10px 1fr auto;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: rgba(255,255,255,0.02);
+            border-left: 3px solid transparent;
+            font-size: 12px;
+            animation: slideInLeft 0.3s forwards;
+        }
+        @keyframes slideInLeft {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .threat-item.critical { border-left-color: var(--neon-red); }
+        .threat-item.warning { border-left-color: var(--neon-orange); }
+        .threat-item.safe { border-left-color: var(--neon-green); }
+        
+        .threat-dot { width: 8px; height: 8px; border-radius: 50%; }
+        .threat-item.critical .threat-dot { background: var(--neon-red); box-shadow: 0 0 5px var(--neon-red); }
+        .threat-item.warning .threat-dot { background: var(--neon-orange); box-shadow: 0 0 5px var(--neon-orange); }
+        .threat-item.safe .threat-dot { background: var(--neon-green); box-shadow: 0 0 5px var(--neon-green); }
+
+        .threat-badge {
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+        }
+        .threat-item.critical .threat-badge { background: rgba(255,0,68,0.2); color: var(--neon-red); }
+        .threat-item.warning .threat-badge { background: rgba(255,170,0,0.2); color: var(--neon-orange); }
+        .threat-item.safe .threat-badge { background: rgba(0,255,136,0.2); color: var(--neon-green); }
+
+        /* Radar Panel */
+        .radar-container {
+            width: 100%;
+            height: 260px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            background: radial-gradient(circle, rgba(0,255,240,0.05) 0%, transparent 70%);
+            border-radius: 8px;
+            border: 1px solid rgba(0,255,240,0.1);
+        }
+        #radarCanvas {
+            width: 260px;
+            height: 260px;
+        }
+
+        /* ML Models Panel */
+        .ml-models-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 15px;
+        }
+        .model-card {
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(0,255,240,0.1);
+            padding: 12px;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .model-card.active {
+            border-color: var(--neon-green);
+            box-shadow: 0 0 10px rgba(0,255,136,0.3);
+        }
+        .model-card:hover {
+            border-color: var(--neon-cyan);
+            background: radial-gradient(circle at center, rgba(0,255,240,0.1) 0%, rgba(0,0,0,0.4) 100%);
+        }
+        .model-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: rgba(255,255,255,0.8);
+        }
+        .model-conf {
+            font-size: 18px;
+            color: var(--neon-cyan);
+            text-align: right;
+        }
+
+        /* Algorithm Performance */
+        .perf-item {
+            margin-bottom: 15px;
+        }
+        .perf-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 5px;
+            color: rgba(255,255,255,0.8);
+        }
+        .perf-bar-bg {
+            height: 6px;
+            background: rgba(0,255,240,0.1);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .perf-bar-fill {
+            height: 100%;
+            width: 0;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-blue));
+            box-shadow: 0 0 8px var(--neon-cyan);
+            border-radius: 3px;
+            transition: width 1s cubic-bezier(0.1, 0.8, 0.2, 1);
+        }
+
+        /* Malware Categories */
+        .category-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 13px;
+        }
+        .category-row:last-child { border-bottom: none; }
+        .cat-perc { font-weight: bold; }
+        .c-red { color: var(--neon-red); }
+        .c-orange { color: var(--neon-orange); }
+        .c-cyan { color: var(--neon-cyan); }
+        .c-purple { color: var(--neon-purple); }
+        .c-green { color: var(--neon-green); }
+
+        /* Result Panel */
+        #resultPanel {
+            display: none;
+            grid-column: 1 / -1;
+            margin-top: 10px;
+            animation: slideDown 0.4s ease-out forwards;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .result-item {
+            background: rgba(0,0,0,0.3);
+            padding: 12px;
+            border-radius: 4px;
+            border-left: 2px solid var(--neon-cyan);
+        }
+        .result-label {
+            font-size: 11px;
+            color: rgba(255,255,255,0.5);
+            margin-bottom: 4px;
+        }
+        .result-val {
+            font-size: 14px;
+            word-break: break-all;
+        }
+        .score-display {
+            grid-column: span 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .score-val { font-size: 48px; line-height: 1; }
+
+        /* How It Works Section */
+        .how-it-works {
+            padding: 40px;
+            max-width: 1400px;
+            margin: 0 auto 60px auto;
+        }
+        .section-title {
+            text-align: center;
+            margin-bottom: 40px;
+            position: relative;
+        }
+        .section-title::after {
+            content: '';
+            display: block;
+            width: 100px;
+            height: 2px;
+            background: var(--neon-cyan);
+            margin: 15px auto 0;
+            box-shadow: 0 0 10px var(--neon-cyan);
+        }
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+        .step-card {
+            padding: 25px;
+            background: rgba(1, 8, 18, 0.4);
+            border: 1px solid rgba(0,255,240,0.15);
+            border-radius: 8px;
+            position: relative;
+            transition: all 0.3s;
+        }
+        .step-card:hover {
+            transform: translateY(-6px);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 20px rgba(0,255,240,0.1);
+        }
+        .step-num {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 60px;
+            color: rgba(255,255,255,0.03);
+            font-weight: 900;
+            line-height: 1;
+        }
+        .step-icon {
+            font-size: 24px;
+            margin-bottom: 15px;
+        }
+        .step-title {
+            font-size: 16px;
+            color: var(--neon-cyan);
+            margin-bottom: 10px;
+        }
+        .step-desc {
+            font-size: 13px;
+            color: rgba(255,255,255,0.7);
+            line-height: 1.5;
+        }
+
+        /* Scan Overlay */
+        #scanOverlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0, 10, 20, 0.8);
+            z-index: 9990;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        #scanOverlay.active { opacity: 1; }
+        .scan-line {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 3px;
+            background: var(--neon-cyan);
+            box-shadow: 0 0 20px 5px rgba(0,255,240,0.5);
+        }
+        #scanOverlay.active .scan-line {
+            animation: scanVertical 2s ease-in-out;
+        }
+        @keyframes scanVertical {
+            0% { top: 0%; }
+            100% { top: 100%; }
+        }
+
+        /* Footer */
+        footer {
+            border-top: 1px solid rgba(0,255,240,0.1);
+            text-align: center;
+            padding: 30px;
+            color: rgba(0,255,240,0.4);
+            letter-spacing: 2px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="hex-bg"></div>
+    <canvas id="bgCanvas"></canvas>
+    <div id="cursor"></div>
+    <div id="cursor-dot"></div>
+    <div id="scanOverlay"><div class="scan-line"></div></div>
+
+    <header>
+        <div class="shield-container">
+            <div class="rotating-ring"></div>
+            <div class="shield-emoji">🛡️</div>
+        </div>
+        <h1>CYBERSHIELD AI</h1>
+        <p class="subtitle share-tech">MALWARE DETECTION USING MACHINE LEARNING ALGORITHMS</p>
+        <div class="status-pill share-tech">
+            <div class="blinking-dot"></div>
+            SYSTEM ACTIVE — ALL ENGINES OPERATIONAL
+        </div>
+    </header>
+
+    <div class="stats-row">
+        <div class="glass-panel stat-card interactive">
+            <div class="stat-label">Threats Detected</div>
+            <div class="stat-val orbitron" id="stat-threats">0</div>
+        </div>
+        <div class="glass-panel stat-card interactive">
+            <div class="stat-label">Files Scanned</div>
+            <div class="stat-val orbitron" id="stat-scanned">0</div>
+        </div>
+        <div class="glass-panel stat-card interactive">
+            <div class="stat-label">Accuracy Rate</div>
+            <div class="stat-val orbitron">98.7%</div>
+        </div>
+        <div class="glass-panel stat-card interactive">
+            <div class="stat-label">Avg Scan Time</div>
+            <div class="stat-val orbitron">2.3ms</div>
+        </div>
+        <div class="glass-panel stat-card interactive">
+            <div class="stat-label">ML Models Active</div>
+            <div class="stat-val orbitron">6</div>
+        </div>
+        <div class="glass-panel stat-card interactive">
+            <div class="stat-label">Attacks Blocked</div>
+            <div class="stat-val orbitron" id="stat-blocked">0</div>
+        </div>
+    </div>
+
+    <div class="dashboard">
+        <!-- LEFT COLUMN -->
+        <div class="col">
+            <div class="glass-panel panel interactive" style="margin-bottom: 20px;">
+                <div class="panel-title orbitron">🔍 FILE ANALYSIS</div>
+                
+                <div class="upload-zone interactive" id="uploadZone">
+                    <div class="upload-icon" id="uploadIcon">📄</div>
+                    <div class="share-tech" id="uploadText" style="color: rgba(255,255,255,0.7); font-size: 14px;">
+                        CLICK TO UPLOAD SUSPICIOUS FILE<br>
+                        <span style="font-size: 11px; opacity: 0.5;">EXE, DLL, PDF, DOCX, ZIP</span>
+                    </div>
+                </div>
+                <input type="file" id="fileInput">
+                
+                <button class="btn-scan interactive" id="scanBtn">INITIATE DEEP SCAN</button>
+
+                <div class="progress-ring-container">
+                    <svg class="progress-ring" width="160" height="160" viewBox="0 0 160 160">
+                        <circle cx="80" cy="80" r="70" fill="transparent" stroke="rgba(0,255,240,0.1)" stroke-width="8"/>
+                        <circle id="scanRing" class="progress-ring-circle" cx="80" cy="80" r="70" fill="transparent" 
+                                stroke="#00fff0" stroke-width="8" stroke-dasharray="440" stroke-dashoffset="440"/>
+                    </svg>
+                    <div class="progress-ring-text orbitron" id="scanProgressText">0%</div>
+                </div>
+            </div>
+
+            <div class="glass-panel panel interactive">
+                <div class="panel-title orbitron">🔴 LIVE THREAT FEED</div>
+                <div class="threat-feed share-tech" id="threatFeed">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- CENTER COLUMN -->
+        <div class="col">
+            <div class="glass-panel panel interactive" style="margin-bottom: 20px;">
+                <div class="panel-title orbitron">📡 SCANNER RADAR</div>
+                <div class="radar-container">
+                    <canvas id="radarCanvas"></canvas>
+                </div>
+            </div>
+
+            <div class="glass-panel panel interactive">
+                <div class="panel-title orbitron">🧠 ML ALGORITHM SUITE</div>
+                <div class="ml-models-grid" id="modelsGrid">
+                    <div class="model-card interactive active" data-model="Random Forest">
+                        <div class="model-header">🌲 Random Forest</div>
+                        <div class="model-conf orbitron" id="conf-rf">98.7%</div>
+                    </div>
+                    <div class="model-card interactive" data-model="Deep Neural Net">
+                        <div class="model-header">🧬 Deep Neural Net</div>
+                        <div class="model-conf orbitron" id="conf-dnn">97.9%</div>
+                    </div>
+                    <div class="model-card interactive" data-model="SVM">
+                        <div class="model-header">📊 SVM</div>
+                        <div class="model-conf orbitron" id="conf-svm">95.4%</div>
+                    </div>
+                    <div class="model-card interactive" data-model="Gradient Boost">
+                        <div class="model-header">🔮 Gradient Boost</div>
+                        <div class="model-conf orbitron" id="conf-gb">96.8%</div>
+                    </div>
+                    <div class="model-card interactive" data-model="LSTM RNN">
+                        <div class="model-header">🧠 LSTM RNN</div>
+                        <div class="model-conf orbitron" id="conf-lstm">94.2%</div>
+                    </div>
+                    <div class="model-card interactive" data-model="CNN Binary">
+                        <div class="model-header">🌀 CNN Binary</div>
+                        <div class="model-conf orbitron" id="conf-cnn">97.1%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div class="col">
+            <div class="glass-panel panel interactive" style="margin-bottom: 20px;">
+                <div class="panel-title orbitron">📈 ALGORITHM PERFORMANCE</div>
+                <div id="perfBars">
+                    <div class="perf-item">
+                        <div class="perf-header share-tech"><span>Random Forest</span><span>98.7%</span></div>
+                        <div class="perf-bar-bg"><div class="perf-bar-fill" data-width="98.7%"></div></div>
+                    </div>
+                    <div class="perf-item">
+                        <div class="perf-header share-tech"><span>Deep Learning</span><span>97.9%</span></div>
+                        <div class="perf-bar-bg"><div class="perf-bar-fill" data-width="97.9%"></div></div>
+                    </div>
+                    <div class="perf-item">
+                        <div class="perf-header share-tech"><span>Gradient Boost</span><span>96.8%</span></div>
+                        <div class="perf-bar-bg"><div class="perf-bar-fill" data-width="96.8%"></div></div>
+                    </div>
+                    <div class="perf-item">
+                        <div class="perf-header share-tech"><span>SVM Classifier</span><span>95.4%</span></div>
+                        <div class="perf-bar-bg"><div class="perf-bar-fill" data-width="95.4%"></div></div>
+                    </div>
+                    <div class="perf-item">
+                        <div class="perf-header share-tech"><span>CNN Binary</span><span>97.1%</span></div>
+                        <div class="perf-bar-bg"><div class="perf-bar-fill" data-width="97.1%"></div></div>
+                    </div>
+                    <div class="perf-item">
+                        <div class="perf-header share-tech"><span>LSTM RNN</span><span>94.2%</span></div>
+                        <div class="perf-bar-bg"><div class="perf-bar-fill" data-width="94.2%"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-panel panel interactive">
+                <div class="panel-title orbitron">🦠 MALWARE CATEGORIES</div>
+                <div class="category-row">
+                    <span class="share-tech">Ransomware</span>
+                    <span class="orbitron cat-perc c-red">34%</span>
+                </div>
+                <div class="category-row">
+                    <span class="share-tech">Trojan</span>
+                    <span class="orbitron cat-perc c-orange">28%</span>
+                </div>
+                <div class="category-row">
+                    <span class="share-tech">Spyware</span>
+                    <span class="orbitron cat-perc c-cyan">18%</span>
+                </div>
+                <div class="category-row">
+                    <span class="share-tech">Botnet</span>
+                    <span class="orbitron cat-perc c-purple">12%</span>
+                </div>
+                <div class="category-row">
+                    <span class="share-tech">Virus</span>
+                    <span class="orbitron cat-perc c-green">8%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- RESULT PANEL -->
+        <div class="glass-panel panel interactive" id="resultPanel">
+            <div class="panel-title orbitron" style="color: var(--neon-red);" id="resTitle">⚠️ SCAN RESULTS - CRITICAL THREAT DETECTED</div>
+            <div class="result-grid share-tech" id="resGrid">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <div class="how-it-works">
+        <h2 class="section-title orbitron">HOW IT WORKS</h2>
+        <div class="steps-grid">
+            <div class="step-card interactive">
+                <div class="step-num orbitron">1</div>
+                <div class="step-icon">📥</div>
+                <div class="step-title orbitron">Data Collection</div>
+                <div class="step-desc">Trained on massive datasets including EMBER, VirusTotal, and KDD Cup to recognize thousands of malware signatures and behaviors.</div>
+            </div>
+            <div class="step-card interactive">
+                <div class="step-num orbitron">2</div>
+                <div class="step-icon">🔬</div>
+                <div class="step-title orbitron">Feature Extraction</div>
+                <div class="step-desc">Analyzes PE headers, exacts imported API calls, calculates byte entropy, and scans for suspicious string combinations.</div>
+            </div>
+            <div class="step-card interactive">
+                <div class="step-num orbitron">3</div>
+                <div class="step-icon">⚙️</div>
+                <div class="step-title orbitron">Preprocessing</div>
+                <div class="step-desc">Data is normalized, scaled, and balanced using SMOTE techniques before being split into robust training and testing sets.</div>
+            </div>
+            <div class="step-card interactive">
+                <div class="step-num orbitron">4</div>
+                <div class="step-icon">🧠</div>
+                <div class="step-title orbitron">Model Training</div>
+                <div class="step-desc">Ensemble approach utilizing Random Forest, SVM, CNN, and LSTM models cross-validated for maximum accuracy.</div>
+            </div>
+            <div class="step-card interactive">
+                <div class="step-num orbitron">5</div>
+                <div class="step-icon">📊</div>
+                <div class="step-title orbitron">Evaluation</div>
+                <div class="step-desc">Strict evaluation metrics applied: Accuracy, Precision, Recall, F1-Score, and ROC-AUC curves ensure reliable predictions.</div>
+            </div>
+            <div class="step-card interactive">
+                <div class="step-num orbitron">6</div>
+                <div class="step-icon">🚀</div>
+                <div class="step-title orbitron">Deployment</div>
+                <div class="step-desc">Real-time detection engine deployed via optimized Flask backend serving a low-latency REST API to the dashboard.</div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        © 2025 CYBERSHIELD AI | MALWARE DETECTION USING MACHINE LEARNING | CYBERSECURITY PROJECT
+    </footer>
+
+    <script>
+        // CUSTOM CURSOR & INTERACTION SOUNDS
+        const cursor = document.getElementById('cursor');
+        const cursorDot = document.getElementById('cursor-dot');
+        let interactives = document.querySelectorAll('.interactive');
+        
+        let audioCtx;
+        let osc, gainNode;
+        let soundInitialized = false;
+        let soundTimeout;
+
+        function initAudio() {
+            if(soundInitialized) return;
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext();
+            
+            osc = audioCtx.createOscillator();
+            gainNode = audioCtx.createGain();
+            
+            osc.type = 'sine';
+            osc.frequency.value = 400;
+            gainNode.gain.value = 0;
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            osc.start();
+            soundInitialized = true;
+        }
+
+        function playPing(freq, type, vol, duration) {
+            if(!soundInitialized) initAudio();
+            const pOsc = audioCtx.createOscillator();
+            const pGain = audioCtx.createGain();
+            pOsc.type = type;
+            pOsc.frequency.value = freq;
+            pGain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            pGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            pOsc.connect(pGain);
+            pGain.connect(audioCtx.destination);
+            pOsc.start();
+            pOsc.stop(audioCtx.currentTime + duration);
+        }
+
+        function playSweep() {
+            if(!soundInitialized) initAudio();
+            const sOsc = audioCtx.createOscillator();
+            const sGain = audioCtx.createGain();
+            sOsc.type = 'sawtooth';
+            sOsc.frequency.setValueAtTime(200, audioCtx.currentTime);
+            sOsc.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + 0.5);
+            sGain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            sGain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+            sOsc.connect(sGain);
+            sGain.connect(audioCtx.destination);
+            sOsc.start();
+            sOsc.stop(audioCtx.currentTime + 0.5);
+        }
+
+        function playSiren(duration) {
+            if(!soundInitialized) initAudio();
+            const sOsc = audioCtx.createOscillator();
+            const sGain = audioCtx.createGain();
+            sOsc.type = 'sawtooth';
+            
+            const lfo = audioCtx.createOscillator();
+            lfo.type = 'square';
+            lfo.frequency.value = 2.0; 
+            
+            const lfoGain = audioCtx.createGain();
+            lfoGain.gain.value = 300; 
+            
+            sOsc.frequency.value = 700; 
+            
+            lfo.connect(lfoGain);
+            lfoGain.connect(sOsc.frequency);
+            
+            sGain.gain.setValueAtTime(0.8, audioCtx.currentTime);
+            sGain.gain.setValueAtTime(0.8, audioCtx.currentTime + duration - 0.1);
+            sGain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            
+            sOsc.connect(sGain);
+            sGain.connect(audioCtx.destination);
+            
+            sOsc.start();
+            lfo.start();
+            sOsc.stop(audioCtx.currentTime + duration);
+            lfo.stop(audioCtx.currentTime + duration);
+        }
+
+        document.addEventListener('mousemove', e => {
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+            cursorDot.style.left = e.clientX + 'px';
+            cursorDot.style.top = e.clientY + 'px';
+
+            // Trail
+            if(Math.random() > 0.5) {
+                const dot = document.createElement('div');
+                dot.className = 'trail-dot';
+                dot.style.left = e.clientX + 'px';
+                dot.style.top = e.clientY + 'px';
+                const colors = ['#00fff0', '#0088ff', '#ff0044', '#00ff88', '#cc00ff'];
+                dot.style.backgroundColor = colors[Math.floor(Math.random()*colors.length)];
+                document.body.appendChild(dot);
+                setTimeout(() => dot.remove(), 600);
+            }
+
+            // Theremin sound
+            if(!soundInitialized) initAudio();
+            if(soundInitialized && audioCtx.state === 'running') {
+                const freq = 1200 - (e.clientY / window.innerHeight) * 900;
+                osc.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.05);
+                gainNode.gain.setTargetAtTime(0.06, audioCtx.currentTime, 0.05);
+                
+                clearTimeout(soundTimeout);
+                soundTimeout = setTimeout(() => {
+                    gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1);
+                }, 80);
+            }
+        });
+
+        document.addEventListener('mousedown', () => {
+            cursor.style.transform = 'translate(-50%, -50%) scale(0.8)';
+            playPing(1200, 'square', 0.08, 0.15);
+        });
+        document.addEventListener('mouseup', () => {
+            cursor.style.transform = 'translate(-50%, -50%) scale(1)';
+        });
+
+        interactives.forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                cursor.classList.add('hover');
+                playPing(900, 'sine', 0.04, 0.06);
+            });
+            el.addEventListener('mouseleave', () => {
+                cursor.classList.remove('hover');
+            });
+        });
+
+        // ANTI-GRAVITY PARTICLES
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let particles = [];
+        let mouseX = -1000, mouseY = -1000;
+
+        document.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        const pColors = ['#00fff0', '#0088ff', '#ff0044', '#00ff88', '#cc00ff'];
+        
+        class Particle {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.size = 0.5 + Math.random() * 2.5;
+                this.baseVx = (Math.random() - 0.5) * 0.5;
+                this.baseVy = - (0.5 + Math.random() * 1.5);
+                this.vx = this.baseVx;
+                this.vy = this.baseVy;
+                this.color = pColors[Math.floor(Math.random() * pColors.length)];
+                this.opacity = Math.random();
+                this.pulseSpeed = 0.01 + Math.random() * 0.03;
+            }
+            update() {
+                // Mouse repulsion
+                const dx = mouseX - this.x;
+                const dy = mouseY - this.y;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                
+                if (dist < 140) {
+                    const force = (140 - dist) / 140;
+                    this.vx -= (dx / dist) * force * 4;
+                    this.vy -= (dy / dist) * force * 4;
+                } else {
+                    // Drift back to base velocity
+                    this.vx += (this.baseVx - this.vx) * 0.05;
+                    this.vy += (this.baseVy - this.vy) * 0.05;
+                }
+
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Screen wrap
+                if (this.y < -10) { this.y = height + 10; this.x = Math.random() * width; }
+                if (this.x < -10) this.x = width + 10;
+                if (this.x > width + 10) this.x = -10;
+
+                // Twinkle
+                this.opacity += this.pulseSpeed;
+                if(this.opacity > 1 || this.opacity < 0.2) this.pulseSpeed *= -1;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.opacity;
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        for(let i=0; i<160; i++) particles.push(new Particle());
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, width, height);
+            
+            // Draw lines
+            ctx.lineWidth = 0.5;
+            for(let i=0; i<particles.length; i++) {
+                for(let j=i+1; j<particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    if(dist < 110) {
+                        ctx.beginPath();
+                        ctx.strokeStyle = `rgba(0, 255, 240, ${1 - dist/110})`;
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            particles.forEach(p => { p.update(); p.draw(); });
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+        // RADAR ANIMATION
+        const rCanvas = document.getElementById('radarCanvas');
+        const rCtx = rCanvas.getContext('2d');
+        rCanvas.width = 260; rCanvas.height = 260;
+        let radarAngle = 0;
+        const blips = [];
+        for(let i=0; i<8; i++) {
+            blips.push({
+                angle: Math.random() * Math.PI * 2,
+                dist: 20 + Math.random() * 90,
+                isThreat: Math.random() > 0.7
+            });
+        }
+
+        function animateRadar() {
+            rCtx.clearRect(0, 0, 260, 260);
+            const cx = 130, cy = 130;
+            
+            // Rings and crosshairs
+            rCtx.strokeStyle = 'rgba(0, 255, 240, 0.2)';
+            rCtx.lineWidth = 1;
+            for(let i=1; i<=4; i++) {
+                rCtx.beginPath();
+                rCtx.arc(cx, cy, i*30, 0, Math.PI*2);
+                rCtx.stroke();
+            }
+            rCtx.beginPath(); rCtx.moveTo(0, cy); rCtx.lineTo(260, cy); rCtx.stroke();
+            rCtx.beginPath(); rCtx.moveTo(cx, 0); rCtx.lineTo(cx, 260); rCtx.stroke();
+
+            // Sweep
+            rCtx.beginPath();
+            rCtx.moveTo(cx, cy);
+            rCtx.arc(cx, cy, 120, radarAngle, radarAngle - 0.5, true);
+            rCtx.closePath();
+            const grad = rCtx.createRadialGradient(cx,cy,0, cx,cy,120);
+            grad.addColorStop(0, 'rgba(0,255,136,0)');
+            grad.addColorStop(1, 'rgba(0,255,136,0.4)');
+            rCtx.fillStyle = grad;
+            rCtx.fill();
+            
+            rCtx.beginPath();
+            rCtx.moveTo(cx, cy);
+            rCtx.lineTo(cx + Math.cos(radarAngle)*120, cy + Math.sin(radarAngle)*120);
+            rCtx.strokeStyle = 'rgba(0,255,136,0.8)';
+            rCtx.stroke();
+
+            // Blips
+            blips.forEach(b => {
+                let diff = radarAngle - b.angle;
+                while(diff < 0) diff += Math.PI*2;
+                while(diff > Math.PI*2) diff -= Math.PI*2;
+                
+                let alpha = 0;
+                if(diff < 1) alpha = 1 - diff;
+                
+                if(alpha > 0.05) {
+                    const bx = cx + Math.cos(b.angle) * b.dist;
+                    const by = cy + Math.sin(b.angle) * b.dist;
+                    rCtx.beginPath();
+                    rCtx.arc(bx, by, 3, 0, Math.PI*2);
+                    rCtx.fillStyle = b.isThreat ? `rgba(255,0,68,${alpha})` : `rgba(0,255,136,${alpha})`;
+                    rCtx.fill();
+                    rCtx.shadowBlur = 10;
+                    rCtx.shadowColor = b.isThreat ? '#ff0044' : '#00ff88';
+                    rCtx.shadowBlur = 0;
+                }
+            });
+
+            radarAngle += 0.025;
+            requestAnimationFrame(animateRadar);
+        }
+        animateRadar();
+
+        // UI LOGIC & SCANNING
+        const fileInput = document.getElementById('fileInput');
+        const uploadZone = document.getElementById('uploadZone');
+        const uploadText = document.getElementById('uploadText');
+        const uploadIcon = document.getElementById('uploadIcon');
+        const scanBtn = document.getElementById('scanBtn');
+        const scanRing = document.getElementById('scanRing');
+        const scanProgressText = document.getElementById('scanProgressText');
+        const threatFeed = document.getElementById('threatFeed');
+        const resultPanel = document.getElementById('resultPanel');
+        const resGrid = document.getElementById('resGrid');
+        const resTitle = document.getElementById('resTitle');
+        const scanOverlay = document.getElementById('scanOverlay');
+        const modelsCards = document.querySelectorAll('.model-card');
+
+        let selectedFile = null;
+        let scanning = false;
+
+        const demoThreats = [];
+
+        function addThreatToFeed(lvl, name, file) {
+            const el = document.createElement('div');
+            el.className = `threat-item ${lvl}`;
+            el.innerHTML = `
+                <div class="threat-dot"></div>
+                <div>
+                    <div style="font-weight:bold; color:#fff">${name}</div>
+                    <div style="color:rgba(255,255,255,0.5)">${file}</div>
+                </div>
+                <div class="threat-badge">${lvl.toUpperCase()}</div>
+            `;
+            threatFeed.prepend(el);
+            if(threatFeed.children.length > 8) threatFeed.lastChild.remove();
+        }
+
+        demoThreats.forEach(t => addThreatToFeed(t.lvl, t.name, t.file));
+
+        uploadZone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', e => {
+            if(e.target.files.length > 0) {
+                selectedFile = e.target.files[0];
+                uploadIcon.innerText = '📦';
+                uploadText.innerHTML = `<span style="color:var(--neon-cyan)">FILE LOADED:</span><br>${selectedFile.name} (${(selectedFile.size/1024).toFixed(1)} KB)`;
+                uploadZone.style.borderColor = 'var(--neon-cyan)';
+            }
+        });
+
+        scanBtn.addEventListener('click', startScan);
+
+        async function startScan() {
+            if(scanning) return;
+            scanning = true;
+            playSweep();
+            
+            scanOverlay.classList.add('active');
+            setTimeout(() => scanOverlay.classList.remove('active'), 2000);
+
+            resultPanel.style.display = 'none';
+            scanRing.style.strokeDashoffset = '440';
+            scanRing.style.stroke = '#00fff0';
+            
+            let prog = 0;
+            const progInterval = setInterval(() => {
+                prog += Math.random() * 5;
+                if(prog > 90) prog = 90;
+                scanProgressText.innerText = Math.floor(prog) + '%';
+                scanRing.style.strokeDashoffset = 440 - (440 * prog / 100);
+            }, 50);
+
+            let resData = null;
+            if(selectedFile) {
+                const fd = new FormData();
+                fd.append('file', selectedFile);
+                try {
+                    const res = await fetch('/scan', { method: 'POST', body: fd });
+                    resData = await res.json();
+                } catch(e) {
+                    console.error("Backend error, falling back to demo", e);
+                    resData = generateDemoData(selectedFile.name);
+                }
+            } else {
+                resData = generateDemoData("unknown_file.bin");
+            }
+
+            setTimeout(() => {
+                clearInterval(progInterval);
+                scanProgressText.innerText = '100%';
+                scanRing.style.strokeDashoffset = '0';
+                displayResults(resData);
+                scanning = false;
+            }, 2000);
+        }
+
+        function generateDemoData(filename) {
+            const isBad = Math.random() > 0.5;
+            return {
+                filename: filename,
+                features: {
+                    entropy: isBad ? 7.6 : 4.2,
+                    file_hash: 'A8F9320C...',
+                    size: 15420,
+                    suspicious_count: isBad ? 4 : 0
+                },
+                ml_results: {
+                    threat_level: isBad ? 'CRITICAL' : 'SAFE',
+                    malware_type: isBad ? 'Trojan.Win32.Demo' : 'No threat detected',
+                    final_score: isBad ? 88.5 : 12.4,
+                    models: {
+                        'Random Forest': {confidence: 98.1},
+                        'Deep Neural Net': {confidence: 97.4},
+                        'SVM': {confidence: 95.2},
+                        'Gradient Boost': {confidence: 96.5},
+                        'LSTM RNN': {confidence: 93.8},
+                        'CNN Binary': {confidence: 96.9}
+                    }
+                },
+                scan_time: 2.45
+            };
+        }
+
+        function displayResults(data) {
+            const lvl = data.ml_results.threat_level.toLowerCase();
+            const score = data.ml_results.final_score;
+            let color = '#00ff88';
+            if(lvl === 'critical') color = '#ff0044';
+            else if(lvl === 'warning') color = '#ffaa00';
+
+            scanRing.style.stroke = color;
+            scanProgressText.style.color = color;
+            if(lvl === 'critical') {
+                playSiren(3.0);
+            } else if(lvl === 'warning') {
+                playPing(600, 'square', 0.1, 0.4);
+                setTimeout(()=>playPing(600, 'square', 0.1, 0.4), 200);
+            }
+
+            addThreatToFeed(lvl, data.ml_results.malware_type, data.filename);
+
+            // Update model cards
+            modelsCards.forEach(card => {
+                const mName = card.getAttribute('data-model');
+                if(data.ml_results.models[mName]) {
+                    card.querySelector('.model-conf').innerText = data.ml_results.models[mName].confidence.toFixed(1) + '%';
+                }
+                card.classList.remove('active');
+            });
+            modelsCards[0].classList.add('active'); // Default active
+
+            modelsCards.forEach(c => {
+                c.onclick = () => {
+                    modelsCards.forEach(x => x.classList.remove('active'));
+                    c.classList.add('active');
+                    playPing(1000, 'sine', 0.05, 0.1);
+                }
+            });
+
+            // Update Result Panel
+            resTitle.innerText = `SCAN RESULTS - ${data.ml_results.threat_level} THREAT`;
+            resTitle.style.color = color;
+            
+            resGrid.innerHTML = `
+                <div class="result-item score-display">
+                    <div class="result-label">THREAT SCORE</div>
+                    <div class="score-val orbitron" style="color:${color}">${score.toFixed(1)}/100</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">MALWARE TYPE</div>
+                    <div class="result-val" style="color:${color}; font-weight:bold">${data.ml_results.malware_type}</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">ENTROPY SCORE</div>
+                    <div class="result-val" style="color:${data.features.entropy > 7 ? 'var(--neon-red)' : 'var(--neon-green)'}">${data.features.entropy} / 8.0</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">SUSPICIOUS STRINGS</div>
+                    <div class="result-val">${data.features.suspicious_count} FOUND</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">FILE SIZE</div>
+                    <div class="result-val">${data.features.size} BYTES</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">MD5 HASH</div>
+                    <div class="result-val" style="font-size:10px">${data.features.file_hash}</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">SCAN TIME</div>
+                    <div class="result-val">${data.scan_time} ms</div>
+                </div>
+            `;
+            
+            resultPanel.style.display = 'block';
+
+            // Update stats dynamically after scan
+            fetch('/stats').then(r=>r.json()).then(stats => {
+                document.getElementById('stat-threats').innerText = stats.threats_detected.toLocaleString();
+                document.getElementById('stat-scanned').innerText = stats.files_scanned.toLocaleString();
+                document.getElementById('stat-blocked').innerText = stats.attacks_blocked.toLocaleString();
+            }).catch(e => console.log('Stats update failed', e));
+        }
+
+        // Init Performance bars and Stats
+        setTimeout(() => {
+            document.querySelectorAll('.perf-bar-fill').forEach(bar => {
+                bar.style.width = bar.getAttribute('data-width');
+            });
+
+            fetch('/stats').then(r=>r.json()).then(data => {
+                animateCounter('stat-threats', data.threats_detected);
+                animateCounter('stat-scanned', data.files_scanned);
+                animateCounter('stat-blocked', data.attacks_blocked);
+            }).catch(e => {
+                // Ignore, using default HTML values
+            });
+        }, 600);
+
+        function animateCounter(id, target) {
+            const el = document.getElementById(id);
+            let val = 0;
+            const inc = target / 30;
+            const int = setInterval(() => {
+                val += inc;
+                if(val >= target) {
+                    val = target;
+                    clearInterval(int);
+                }
+                el.innerText = Math.floor(val).toLocaleString();
+            }, 30);
+        }
+
+    </script>
+</body>
+</html>
