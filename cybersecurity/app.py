@@ -89,7 +89,8 @@ def run_ml_models(features):
     }
 
 @app.route('/')
-def index(): return send_from_directory('.', 'index.html')
+def index():
+    return send_from_directory(os.path.dirname(os.path.abspath(__file__)), 'index.html')
 
 session_stats = {
     'threats_detected': 0,
